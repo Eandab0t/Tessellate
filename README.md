@@ -44,3 +44,9 @@ The pattern engine is in `src/utils/patternMath.ts`; the rest of the app is buil
 ---
 
 <p align="center"><b>Tessellate</b> · make seamless patterns, anywhere</p>
+
+## Deskwell storefront
+
+A [Gumroad product page](https://eandab0t.gumroad.com/l/uojnnp) is being prepared and is not currently available for purchase or download.
+
+[Browse Deskwell's software catalog](https://eandab0t.gumroad.com).
