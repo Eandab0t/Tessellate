@@ -1,5 +1,6 @@
 import { PatternAsset, PatternSettings, PlacedInstance } from '../types';
 import { buildSvgString } from './patternMath';
+import { validateSettingsInput } from './settingsValidation';
 
 export interface ExportResult {
   success: boolean;
@@ -156,8 +157,5 @@ export async function readSettingsJson(file: File): Promise<PatternSettings> {
   } catch {
     throw new Error('That file is not valid JSON.');
   }
-  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-    throw new Error('That file does not contain pattern settings.');
-  }
-  return parsed as PatternSettings;
+  return validateSettingsInput(parsed) as PatternSettings;
 }
