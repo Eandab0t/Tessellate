@@ -413,6 +413,22 @@ export function calculatePatternLayout(
   return finalLayout;
 }
 
+function escapeXmlAttr(value: string): string {
+  return value
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+// A typo in the colour text field (or a hand-edited settings file) must not break the
+// exported SVG or add CSS rules: only hex colours, plain names and rgb()/rgba() pass.
+function safeSvgColor(value: string | undefined, fallback: string = '#ffffff'): string {
+  const colour = typeof value === 'string' ? value.trim() : '';
+  if (/^#[0-9a-fA-F]{3,8}$/.test(colour)) return colour;
+  if (/^[a-zA-Z]{1,20}$/.test(colour)) return colour;
+  if (/^rgba?\(\s*[0-9.,%\s/]+\)$/.test(colour)) return colour;
+  return fallback;
+}
+
 export function buildSvgString(
   assets: PatternAsset[],
   instances: PlacedInstance[],
@@ -423,11 +439,12 @@ export function buildSvgString(
   const H = settings.tileHeight;
   const viewW = W * gridMultiplier;
   const viewH = H * gridMultiplier;
+  const background = safeSvgColor(settings.backgroundColor);
 
   let svg = `<?xml version="1.0" encoding="utf-8"?>\n`;
   svg += `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="100%" height="100%" viewBox="0 0 ${viewW} ${viewH}">\n`;
   svg += `  <style>\n`;
-  svg += `    .pattern-bg { fill: ${settings.backgroundColor || '#ffffff'}; }\n`;
+  svg += `    .pattern-bg { fill: ${background}; }\n`;
   if (settings.showTileBorder) {
     svg += `    .tile-border { stroke: #e2e8f0; stroke-width: 1; fill: none; stroke-dasharray: 4 4; }\n`;
   }
@@ -441,8 +458,8 @@ export function buildSvgString(
   for (const asset of assets) {
     const halfW = asset.width / 2;
     const halfH = asset.height / 2;
-    svg += `    <g id="asset-${asset.id}">\n`;
-    svg += `      <image href="${asset.dataUrl}" x="${-halfW}" y="${-halfH}" width="${asset.width}" height="${asset.height}" />\n`;
+    svg += `    <g id="asset-${escapeXmlAttr(asset.id)}">\n`;
+    svg += `      <image href="${escapeXmlAttr(asset.dataUrl)}" x="${-halfW}" y="${-halfH}" width="${asset.width}" height="${asset.height}" />\n`;
     svg += `    </g>\n`;
   }
 
@@ -462,7 +479,7 @@ export function buildSvgString(
   svg += `    </g>\n`;
   svg += `  </defs>\n`;
 
-  svg += `  <rect width="${viewW}" height="${viewH}" fill="${settings.backgroundColor || '#ffffff'}" />\n`;
+  svg += `  <rect width="${viewW}" height="${viewH}" fill="${background}" />\n`;
 
   for (let gy = 0; gy < gridMultiplier; gy++) {
     for (let gx = 0; gx < gridMultiplier; gx++) {
