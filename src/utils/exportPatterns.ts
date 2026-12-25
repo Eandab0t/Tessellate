@@ -148,12 +148,20 @@ export function downloadSettingsJson(settings: PatternSettings): ExportResult {
   }
 }
 
-const REQUIRED_POSITIVE_NUMBER_FIELDS: (keyof PatternSettings)[] = [
-  'tileWidth',
-  'tileHeight',
-  'gridCols',
-  'gridRows',
-];
+// Bounds mirror the UI's own sliders (SettingsPanel.tsx): tile size clamp(32, 3840),
+// grid columns/rows Slider min=1 max=16. An import outside these can drive unbounded
+// loops in patternMath.ts (which iterates tileWidth/tileHeight x gridCols/gridRows cells).
+const POSITIVE_NUMBER_FIELD_BOUNDS: Record<string, { min: number; max: number }> = {
+  tileWidth: { min: 32, max: 3840 },
+  tileHeight: { min: 32, max: 3840 },
+  gridCols: { min: 1, max: 16 },
+  gridRows: { min: 1, max: 16 },
+  density: { min: 0.25, max: 4 },
+};
+
+const REQUIRED_POSITIVE_NUMBER_FIELDS = Object.keys(
+  POSITIVE_NUMBER_FIELD_BOUNDS
+) as (keyof PatternSettings)[];
 
 export async function readSettingsJson(file: File): Promise<PatternSettings> {
   const text = await file.text();
@@ -169,7 +177,13 @@ export async function readSettingsJson(file: File): Promise<PatternSettings> {
   const candidate = parsed as Record<string, unknown>;
   for (const field of REQUIRED_POSITIVE_NUMBER_FIELDS) {
     const value = candidate[field as string];
-    if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) {
+    const bounds = POSITIVE_NUMBER_FIELD_BOUNDS[field as string];
+    if (
+      typeof value !== 'number' ||
+      !Number.isFinite(value) ||
+      value < bounds.min ||
+      value > bounds.max
+    ) {
       throw new Error('That file does not contain valid pattern settings.');
     }
   }
