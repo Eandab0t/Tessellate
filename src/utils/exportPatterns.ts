@@ -148,6 +148,13 @@ export function downloadSettingsJson(settings: PatternSettings): ExportResult {
   }
 }
 
+const REQUIRED_POSITIVE_NUMBER_FIELDS: (keyof PatternSettings)[] = [
+  'tileWidth',
+  'tileHeight',
+  'gridCols',
+  'gridRows',
+];
+
 export async function readSettingsJson(file: File): Promise<PatternSettings> {
   const text = await file.text();
   let parsed: unknown;
@@ -158,6 +165,13 @@ export async function readSettingsJson(file: File): Promise<PatternSettings> {
   }
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
     throw new Error('That file does not contain pattern settings.');
+  }
+  const candidate = parsed as Record<string, unknown>;
+  for (const field of REQUIRED_POSITIVE_NUMBER_FIELDS) {
+    const value = candidate[field as string];
+    if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) {
+      throw new Error('That file does not contain valid pattern settings.');
+    }
   }
   return parsed as PatternSettings;
 }
